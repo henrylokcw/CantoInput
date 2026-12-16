@@ -7,9 +7,8 @@ use canto_core::{CantoDict, CantoEngine, InputMode};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
-use windows::core::{implement, Interface, Result};
+use windows::core::{implement, Interface, Result, VARIANT};
 use windows::Win32::Foundation::{BOOL, HMODULE, LPARAM, RECT, WPARAM};
-use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyState, ToUnicode, VK_BACK, VK_CONTROL, VK_DOWN, VK_ESCAPE, VK_LEFT, VK_LSHIFT, VK_MENU,
     VK_NEXT, VK_OEM_MINUS, VK_OEM_PLUS, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_RSHIFT, VK_SHIFT,
