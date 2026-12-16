@@ -4,13 +4,11 @@ use crate::guid::*;
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 use windows::core::{w, HRESULT, PCWSTR};
-use windows::Win32::Foundation::{BOOL, HMODULE};
+use windows::Win32::Foundation::{FreeLibrary, BOOL, HMODULE};
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED,
 };
-use windows::Win32::System::LibraryLoader::{
-    FreeLibrary, GetModuleFileNameW, GetProcAddress, LoadLibraryW,
-};
+use windows::Win32::System::LibraryLoader::{GetModuleFileNameW, GetProcAddress, LoadLibraryW};
 use windows::Win32::System::Registry::{
     RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegSetValueExW, HKEY, HKEY_CLASSES_ROOT,
     KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ,

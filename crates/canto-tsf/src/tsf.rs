@@ -4,7 +4,7 @@ use crate::candidate_ui::{CandidateViewState, CandidateWindow};
 use crate::langbar::CantoLangBarButton;
 use crate::register::get_dll_path;
 use canto_core::{CantoDict, CantoEngine, InputMode};
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use windows::core::{implement, Interface, Result};
@@ -285,23 +285,20 @@ impl ITfKeyEventSink_Impl for CantoTextService_Impl {
 
         let composing = eng.is_composing();
         let eaten = if composing {
-            matches!(
-                vk,
-                0x41..=0x5A // A-Z
-                    | 0x31..=0x39 // 1-9
-                    | x if x == VK_SPACE.0 as u32
-                    || x == VK_RETURN.0 as u32
-                    || x == VK_BACK.0 as u32
-                    || x == VK_ESCAPE.0 as u32
-                    || x == VK_LEFT.0 as u32
-                    || x == VK_RIGHT.0 as u32
-                    || x == VK_UP.0 as u32
-                    || x == VK_DOWN.0 as u32
-                    || x == VK_PRIOR.0 as u32
-                    || x == VK_NEXT.0 as u32
-                    || x == VK_OEM_MINUS.0 as u32
-                    || x == VK_OEM_PLUS.0 as u32
-            )
+            (0x41..=0x5A).contains(&vk)
+                || (0x31..=0x39).contains(&vk)
+                || vk == VK_SPACE.0 as u32
+                || vk == VK_RETURN.0 as u32
+                || vk == VK_BACK.0 as u32
+                || vk == VK_ESCAPE.0 as u32
+                || vk == VK_LEFT.0 as u32
+                || vk == VK_RIGHT.0 as u32
+                || vk == VK_UP.0 as u32
+                || vk == VK_DOWN.0 as u32
+                || vk == VK_PRIOR.0 as u32
+                || vk == VK_NEXT.0 as u32
+                || vk == VK_OEM_MINUS.0 as u32
+                || vk == VK_OEM_PLUS.0 as u32
         } else if (0x41..=0x5A).contains(&vk) {
             // Only eat lowercase letters when not shifted (Shift+A types uppercase English)
             let shift_down = unsafe { (GetKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000) != 0 };
