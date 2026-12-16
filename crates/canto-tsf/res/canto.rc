@@ -1,0 +1,4 @@
+// Icon resource index 0 = 廣 (shown in Windows 11 taskbar & Win+Space language switcher)
+101 ICON "../../assets/CantoMode.ico"
+102 ICON "../../assets/EngMode.ico"
+103 ICON "../../assets/CantoInput.ico"

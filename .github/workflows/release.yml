@@ -1,0 +1,82 @@
+name: Build & Release CantoInput
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $ver = $env:GITHUB_REF.Replace("refs/tags/v", "")
+          } else {
+            $ver = "0.1.0"
+          }
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Run Rust unit tests
+        run: cargo test --workspace
+
+      - name: Build Rust TSF IME (CantoInput.dll)
+        run: cargo build --release -p canto-tsf
+
+      - name: Publish WinUI 3 Settings & Updater App
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          dotnet publish apps/CantoInput.Settings/CantoInput.Settings.csproj `
+            -c Release `
+            -r win-x64 `
+            -p:Platform=x64 `
+            -p:SelfContained=true `
+            -p:WindowsAppSDKSelfContained=true `
+            -p:Version=$ver `
+            -p:AssemblyVersion=$ver.0 `
+            -p:FileVersion=$ver.0 `
+            -o apps/CantoInput.Settings/publish
+
+      - name: Build Windows Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=$ver" installer\CantoInput.iss
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CantoInputSetup-x64
+          path: dist/CantoInputSetup-x64.exe
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/CantoInputSetup-x64.exe

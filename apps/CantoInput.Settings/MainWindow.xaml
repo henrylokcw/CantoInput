@@ -1,0 +1,322 @@
+<Window
+    x:Class="CantoInput.Settings.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="CantoInput Settings">
+
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom Windows 11 Title Bar -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Padding="16,0,0,0" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Image Source="ms-appx:///Assets/CantoInput.png" Width="20" Height="20" />
+                <TextBlock Text="CantoInput Settings" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" FontWeight="SemiBold" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Windows 11 NavigationView -->
+        <NavigationView
+            x:Name="NavView"
+            Grid.Row="1"
+            PaneDisplayMode="Left"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            OpenPaneLength="240"
+            SelectionChanged="NavView_SelectionChanged">
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="General &amp; Typing" Tag="general" IsSelected="True">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE765;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Fuzzy Cantonese" Tag="fuzzy">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE8C1;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Appearance" Tag="appearance">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE790;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Updates &amp; About" Tag="updates">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE895;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <ScrollViewer Padding="32,20,32,32">
+                <Grid MaxWidth="820" HorizontalAlignment="Left">
+
+                    <!-- PAGE 1: General & Typing -->
+                    <StackPanel x:Name="GeneralPage" Spacing="12" Visibility="Visible">
+                        <TextBlock Text="General &amp; Typing" Style="{ThemeResource TitleTextBlockStyle}" Margin="0,0,0,8" />
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Candidates per page" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Number of Cantonese words shown in the Windows 11 candidate popup" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ComboBox x:Name="PageSizeCombo" Grid.Column="1" Width="96" SelectionChanged="SettingChanged">
+                                    <ComboBoxItem Content="5" Tag="5" />
+                                    <ComboBoxItem Content="6" Tag="6" />
+                                    <ComboBoxItem Content="7" Tag="7" />
+                                    <ComboBoxItem Content="8" Tag="8" />
+                                    <ComboBoxItem Content="9" Tag="9" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Show Jyutping pronunciation hints" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Display toned Jyutping (e.g. gwong2 dung1 waa2) beside candidates" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="ShowJyutpingToggle" Grid.Column="1" OnContent="On" OffContent="Off" Toggled="SettingChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Full-width Cantonese punctuation" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Automatically convert , . ? ! [ ] into ，。？！「」 while in 廣 mode" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="FullWidthPunctToggle" Grid.Column="1" OnContent="On" OffContent="Off" Toggled="SettingChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Tap Shift to toggle 廣 / 英" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Press and release Shift to switch between Cantonese and English mode" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="ShiftToggleSwitch" Grid.Column="1" OnContent="On" OffContent="Off" Toggled="SettingChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Learn frequently used words" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Rank your most-selected Cantonese phrases higher automatically" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <Button Content="Clear history" Click="ClearHistoryButton_Click" />
+                                    <ToggleSwitch x:Name="UserLearningToggle" OnContent="On" OffContent="Off" Toggled="SettingChanged" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- PAGE 2: Fuzzy Cantonese -->
+                    <StackPanel x:Name="FuzzyPage" Spacing="12" Visibility="Collapsed">
+                        <TextBlock Text="Fuzzy Cantonese (懶音)" Style="{ThemeResource TitleTextBlockStyle}" Margin="0,0,0,8" />
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="n / l initial fuzzy matching" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Allow typing 'leihou' for 'neihou' (你好)" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="FuzzyNLToggle" Grid.Column="1" OnContent="On" OffContent="Off" Toggled="SettingChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="ng / zero initial fuzzy matching" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Allow typing 'o' for 'ngo' (我) and 'oi' for 'ngoi' (愛)" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="FuzzyNgZeroToggle" Grid.Column="1" OnContent="On" OffContent="Off" Toggled="SettingChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="gw / g and kw / k fuzzy matching" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Allow typing 'gong' for 'gwong' (廣)" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="FuzzyGwGToggle" Grid.Column="1" OnContent="On" OffContent="Off" Toggled="SettingChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="-n / -ng final fuzzy matching" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Match -n and -ng codas interchangeably" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="FuzzyFinalNNgToggle" Grid.Column="1" OnContent="On" OffContent="Off" Toggled="SettingChanged" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- PAGE 3: Appearance -->
+                    <StackPanel x:Name="AppearancePage" Spacing="12" Visibility="Collapsed">
+                        <TextBlock Text="Appearance" Style="{ThemeResource TitleTextBlockStyle}" Margin="0,0,0,8" />
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Candidate popup layout" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Horizontal matches Windows 11's built-in IME bar" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ComboBox x:Name="OrientationCombo" Grid.Column="1" Width="160" SelectionChanged="SettingChanged">
+                                    <ComboBoxItem Content="Horizontal" Tag="horizontal" />
+                                    <ComboBoxItem Content="Vertical" Tag="vertical" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Theme" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Applies to both CantoInput Settings and the candidate popup" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ComboBox x:Name="ThemeCombo" Grid.Column="1" Width="160" SelectionChanged="SettingChanged">
+                                    <ComboBoxItem Content="Use system setting" Tag="system" />
+                                    <ComboBoxItem Content="Dark" Tag="dark" />
+                                    <ComboBoxItem Content="Light" Tag="light" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Candidate font size" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock x:Name="FontSizeLabel" Text="15 px" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <Slider x:Name="FontSizeSlider" Grid.Column="1" Width="180" Minimum="12" Maximum="24" StepFrequency="1" ValueChanged="FontSizeSlider_ValueChanged" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- PAGE 4: Updates & About -->
+                    <StackPanel x:Name="UpdatesPage" Spacing="14" Visibility="Collapsed">
+                        <TextBlock Text="Updates &amp; About" Style="{ThemeResource TitleTextBlockStyle}" Margin="0,0,0,4" />
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Image Source="ms-appx:///Assets/CantoInput.png" Width="56" Height="56" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock Text="CantoInput (廣東話輸入法)" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                    <TextBlock x:Name="VersionText" Text="Version 0.1.0 • Rust TSF + WinUI 3" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="CheckUpdatesBtn"
+                                    Grid.Column="2"
+                                    Content="Check for updates"
+                                    Style="{ThemeResource AccentButtonStyle}"
+                                    VerticalAlignment="Center"
+                                    Click="CheckUpdatesBtn_Click" />
+                            </Grid>
+                        </Border>
+
+                        <InfoBar
+                            x:Name="UpdateInfoBar"
+                            IsOpen="False"
+                            IsClosable="True"
+                            Severity="Informational" />
+
+                        <Border x:Name="UpdateActionCard" Style="{StaticResource SettingsCardBorderStyle}" Visibility="Collapsed">
+                            <StackPanel Spacing="10">
+                                <TextBlock x:Name="UpdateHeadline" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                <TextBlock x:Name="ReleaseNotesText" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ProgressBar x:Name="DownloadProgressBar" Minimum="0" Maximum="100" Value="0" Visibility="Collapsed" />
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button
+                                        x:Name="InstallUpdateBtn"
+                                        Content="Download &amp; Update CantoInput"
+                                        Style="{ThemeResource AccentButtonStyle}"
+                                        Click="InstallUpdateBtn_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Source code &amp; Releases" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="github.com/henrylokcw/CantoInput • Dictionary powered by rime-cantonese" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <HyperlinkButton Grid.Column="1" Content="Open GitHub" NavigateUri="https://github.com/henrylokcw/CantoInput" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                </Grid>
+            </ScrollViewer>
+        </NavigationView>
+    </Grid>
+</Window>

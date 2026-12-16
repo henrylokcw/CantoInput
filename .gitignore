@@ -1,0 +1,9 @@
+/target/
+/dist/
+/apps/CantoInput.Settings/bin/
+/apps/CantoInput.Settings/obj/
+/apps/CantoInput.Settings/publish/
+*.user
+.vs/
+__pycache__/
+*.pyc
