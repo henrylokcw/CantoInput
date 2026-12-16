@@ -128,13 +128,12 @@ impl CantoEngine {
     }
 
     pub fn push_char(&mut self, ch: char) -> bool {
-        let lower = ch.to_ascii_lowercase();
-        if lower.is_ascii_lowercase()
-            || (matches!(lower, '1'..='6') && !self.input.is_empty())
-            || (lower == '\'' && !self.input.is_empty())
+        if ch.is_ascii_alphabetic()
+            || (matches!(ch, '1'..='6') && !self.input.is_empty())
+            || (matches!(ch, '\'' | '-' | '_') && !self.input.is_empty())
         {
             if self.input.len() < 48 {
-                self.input.push(lower);
+                self.input.push(ch);
                 self.page = 0;
                 self.selected = 0;
                 self.recompute_candidates();
@@ -296,42 +295,55 @@ impl CantoEngine {
         let clean_input: String = self
             .input
             .chars()
-            .filter(|c| c.is_ascii_lowercase())
+            .filter(|c| c.is_ascii_alphabetic())
+            .map(|c| c.to_ascii_lowercase())
             .collect();
         if clean_input.is_empty() {
             return;
         }
 
+        let has_uppercase = self.input.chars().any(|c| c.is_ascii_uppercase());
+        let non_jyutping_eng = is_non_jyutping_english(&clean_input);
         let tone_filter = extract_tone_constraints(&self.input);
         let variants = self.expand_fuzzy_keys(&clean_input);
 
         let mut seen: HashSet<String> = HashSet::new();
         let mut results: Vec<Candidate> = Vec::new();
+        let mut has_exact_canto = false;
+        let mut has_full_seg_canto = false;
 
         // 1. Exact matches (including fuzzy variants)
-        for (var_idx, key) in variants.iter().enumerate() {
-            let fuzzy_penalty: i64 = if var_idx == 0 { 0 } else { -35_000 };
-            for entry in self.dict.lookup_exact(key, 64) {
-                if !tone_matches(entry.jyutping, &tone_filter) {
-                    continue;
-                }
-                if seen.insert(entry.text.to_string()) {
-                    let boost = self.user_boost(entry.text);
-                    results.push(Candidate {
-                        text: entry.text.to_string(),
-                        jyutping: entry.jyutping.to_string(),
-                        consumed_len: self.input.len(),
-                        score: 200_000 + entry.weight as i64 + boost + fuzzy_penalty,
-                    });
+        if !non_jyutping_eng {
+            for (var_idx, key) in variants.iter().enumerate() {
+                let fuzzy_penalty: i64 = if var_idx == 0 { 0 } else { -35_000 };
+                for entry in self.dict.lookup_exact(key, 64) {
+                    if !tone_matches(entry.jyutping, &tone_filter) {
+                        continue;
+                    }
+                    if var_idx == 0 {
+                        has_exact_canto = true;
+                    }
+                    if seen.insert(entry.text.to_string()) {
+                        let boost = self.user_boost(entry.text);
+                        results.push(Candidate {
+                            text: entry.text.to_string(),
+                            jyutping: entry.jyutping.to_string(),
+                            consumed_len: self.input.len(),
+                            score: 200_000 + entry.weight as i64 + boost + fuzzy_penalty,
+                        });
+                    }
                 }
             }
         }
 
         // 2. DP sentence segmentation for multi-syllable input (including fuzzy variants)
-        if clean_input.len() >= 4 {
+        if !non_jyutping_eng && clean_input.len() >= 4 {
             for (var_idx, key) in variants.iter().enumerate() {
                 let fuzzy_penalty: i64 = if var_idx == 0 { 0 } else { -35_000 };
                 if let Some((seg_text, seg_jyut, seg_score)) = self.segment_sentence(key) {
+                    if var_idx == 0 {
+                        has_full_seg_canto = true;
+                    }
                     if seen.insert(seg_text.clone()) {
                         results.push(Candidate {
                             text: seg_text,
@@ -345,7 +357,7 @@ impl CantoEngine {
         }
 
         // 3. Prefix matches (predictive completion, e.g., "gwongd" -> "廣東", "廣東話")
-        if clean_input.len() >= 2 && tone_filter.is_empty() {
+        if !non_jyutping_eng && clean_input.len() >= 2 && tone_filter.is_empty() {
             for entry in self.dict.lookup_prefix(&clean_input, 48) {
                 if entry.key == clean_input {
                     continue;
@@ -363,8 +375,32 @@ impl CantoEngine {
             }
         }
 
-        // 4. Longest-prefix partial matches (so user can select the first word of a longer buffer)
-        if results.len() < 15 && clean_input.len() >= 3 {
+        // 4. Smart English detection in Cantonese mode:
+        //    - If input contains uppercase, non-Jyutping letters/clusters (q/r/v/x, double consonants, etc.),
+        //      or has no exact/segmented Cantonese match and no strong Cantonese prefix, rank raw English #1
+        //      so pressing Space types English naturally without toggling mode!
+        //    - Otherwise still offer raw English as a convenient fallback candidate.
+        if self.config.smart_english && clean_input.len() >= 2 {
+            let has_strong_prefix = !non_jyutping_eng
+                && self.dict.has_prefix(&clean_input)
+                && results.iter().any(|c| c.score >= 130_000);
+            let rank_first = has_uppercase
+                || non_jyutping_eng
+                || (!has_exact_canto && !has_full_seg_canto && !has_strong_prefix);
+
+            let eng_score = if rank_first { 300_000 } else { 40_000 };
+            if seen.insert(self.input.clone()) {
+                results.push(Candidate {
+                    text: self.input.clone(),
+                    jyutping: "ENG".to_string(),
+                    consumed_len: self.input.len(),
+                    score: eng_score,
+                });
+            }
+        }
+
+        // 5. Longest-prefix partial matches (so user can select the first word of a longer buffer)
+        if !non_jyutping_eng && results.len() < 15 && clean_input.len() >= 3 {
             let max_prefix = clean_input.len() - 1;
             for plen in (1..=max_prefix).rev() {
                 let sub = &clean_input[..plen];
@@ -517,6 +553,38 @@ impl CantoEngine {
             normalized.clamp(0, 60_000),
         ))
     }
+}
+
+/// Returns `true` if `s` (lowercase ASCII) contains letters or consonant clusters
+/// that are impossible in Cantonese Jyutping (even across syllable boundaries).
+fn is_non_jyutping_english(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    // Letters q, r, v, x never occur in Jyutping
+    if bytes.iter().any(|&b| matches!(b, b'q' | b'r' | b'v' | b'x')) {
+        return true;
+    }
+    // Letters b, c, d, f, l, s, w, z are never Jyutping codas, so doubling them is never valid Jyutping
+    for w in bytes.windows(2) {
+        if w[0] == w[1]
+            && matches!(w[0], b'b' | b'c' | b'd' | b'f' | b'l' | b's' | b'w' | b'z')
+        {
+            return true;
+        }
+    }
+    // Consonant clusters whose first letter is never a Jyutping coda (c, s, w, b, f)
+    if s.contains("sh")
+        || s.contains("ch")
+        || s.contains("wh")
+        || s.contains("ck")
+        || s.contains("st")
+        || s.contains("sp")
+        || s.contains("bl")
+        || s.contains("cl")
+        || s.contains("fl")
+    {
+        return true;
+    }
+    false
 }
 
 /// Extract ordered tone digits ('1'..'6') from raw input like "nei5hou2".

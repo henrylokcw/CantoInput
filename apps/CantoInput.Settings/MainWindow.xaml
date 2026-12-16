@@ -127,6 +127,20 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Smart English word detection" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Automatically detect English words in 廣 mode so you can type English normally with Space" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="SmartEnglishToggle" Grid.Column="1" OnContent="On" OffContent="Off" Toggled="SettingChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
                                     <TextBlock Text="Learn frequently used words" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                                     <TextBlock Text="Rank your most-selected Cantonese phrases higher automatically" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>

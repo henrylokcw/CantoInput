@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.1.2"
+  #define AppVersion "0.1.3"
 #endif
 
 [Setup]
@@ -49,6 +49,8 @@ Name: "{autoprograms}\CantoInput\CantoInput Settings"; Filename: "{app}\Settings
 Name: "{autoprograms}\CantoInput\Uninstall CantoInput"; Filename: "{uninstallexe}"; IconFilename: "{app}\CantoInput.ico"
 
 [Run]
+; Grant Read & Execute to ALL APPLICATION PACKAGES so Windows 11 Search Bar, Start Menu, and UWP/AppContainer apps can load CantoInput.dll & canto.dict
+Filename: "{sys}\icacls.exe"; Parameters: """{app}"" /grant ""*S-1-15-2-1:(OI)(CI)(RX)"" /grant ""*S-1-15-2-2:(OI)(CI)(RX)"" /T /Q"; Flags: runhidden; StatusMsg: "Configuring Windows 11 AppContainer permissions..."
 ; Register COM TSF IME + persist in Windows 11 taskbar language switcher across restarts
 Filename: "{sys}\regsvr32.exe"; Parameters: "/s ""{app}\CantoInput.dll"""; StatusMsg: "Registering CantoInput (廣) with Windows 11..."
 Filename: "{app}\Settings\CantoInput.Settings.exe"; Description: "Launch CantoInput Settings"; Flags: nowait postinstall skipifsilent

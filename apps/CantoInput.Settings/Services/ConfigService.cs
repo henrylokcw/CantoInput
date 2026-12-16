@@ -29,6 +29,9 @@ public sealed class CantoConfig
     [JsonPropertyName("shift_toggle_mode")]
     public bool ShiftToggleMode { get; set; } = true;
 
+    [JsonPropertyName("smart_english")]
+    public bool SmartEnglish { get; set; } = true;
+
     [JsonPropertyName("enable_user_learning")]
     public bool EnableUserLearning { get; set; } = true;
 

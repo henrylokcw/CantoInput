@@ -23,6 +23,8 @@ pub struct CantoConfig {
     pub fuzzy_final_n_ng: bool,
     /// Allow Shift tap to toggle Cantonese (廣) / English (英) mode.
     pub shift_toggle_mode: bool,
+    /// Automatically detect English words in Cantonese mode so you can type English normally.
+    pub smart_english: bool,
     /// Learn user word selection frequency.
     pub enable_user_learning: bool,
     /// Candidate popup orientation: "horizontal" (Windows 11 default) or "vertical".
@@ -46,6 +48,7 @@ impl Default for CantoConfig {
             fuzzy_gw_g: false,
             fuzzy_final_n_ng: false,
             shift_toggle_mode: true,
+            smart_english: true,
             enable_user_learning: true,
             candidate_orientation: "horizontal".to_string(),
             theme: "system".to_string(),

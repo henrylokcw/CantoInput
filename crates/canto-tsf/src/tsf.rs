@@ -9,18 +9,20 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use windows::core::{implement, Interface, Result};
 use windows::Win32::Foundation::{BOOL, HMODULE, LPARAM, RECT, WPARAM};
+use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyState, ToUnicode, VK_BACK, VK_CONTROL, VK_DOWN, VK_ESCAPE, VK_LEFT, VK_LSHIFT, VK_MENU,
     VK_NEXT, VK_OEM_MINUS, VK_OEM_PLUS, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_RSHIFT, VK_SHIFT,
     VK_SPACE, VK_UP,
 };
 use windows::Win32::UI::TextServices::{
-    ITfComposition, ITfCompositionSink, ITfCompositionSink_Impl, ITfContext, ITfContextComposition,
-    ITfEditSession, ITfEditSession_Impl, ITfInsertAtSelection, ITfKeyEventSink,
-    ITfKeyEventSink_Impl, ITfKeystrokeMgr, ITfLangBarItem, ITfLangBarItemMgr,
+    ITfCompartmentMgr, ITfComposition, ITfCompositionSink, ITfCompositionSink_Impl, ITfContext,
+    ITfContextComposition, ITfEditSession, ITfEditSession_Impl, ITfInsertAtSelection,
+    ITfKeyEventSink, ITfKeyEventSink_Impl, ITfKeystrokeMgr, ITfLangBarItem, ITfLangBarItemMgr,
     ITfTextInputProcessor, ITfTextInputProcessorEx, ITfTextInputProcessorEx_Impl,
-    ITfTextInputProcessor_Impl, ITfThreadMgr, INSERT_TEXT_AT_SELECTION_FLAGS, TF_ES_ASYNCDONTCARE,
-    TF_ES_READWRITE, TF_IAS_QUERYONLY, TF_INVALID_COOKIE,
+    ITfTextInputProcessor_Impl, ITfThreadMgr, GUID_COMPARTMENT_KEYBOARD_OPENCLOSE,
+    INSERT_TEXT_AT_SELECTION_FLAGS, TF_ES_ASYNCDONTCARE, TF_ES_READWRITE, TF_IAS_QUERYONLY,
+    TF_INVALID_COOKIE,
 };
 
 struct InnerState {
@@ -72,6 +74,17 @@ impl InnerState {
     }
 }
 
+fn set_openclose_compartment(tim: &ITfThreadMgr, tid: u32, open: bool) {
+    unsafe {
+        if let Ok(comp_mgr) = tim.cast::<ITfCompartmentMgr>() {
+            if let Ok(comp) = comp_mgr.GetCompartment(&GUID_COMPARTMENT_KEYBOARD_OPENCLOSE) {
+                let val = VARIANT::from(if open { 1i32 } else { 0i32 });
+                let _ = comp.SetValue(tid, &val);
+            }
+        }
+    }
+}
+
 fn load_dictionary(hmodule: HMODULE) -> Option<CantoDict> {
     if let Some(dll_path) = get_dll_path(hmodule) {
         if let Some(dir) = PathBuf::from(&dll_path).parent() {
@@ -113,6 +126,10 @@ impl CantoTextService {
             st.client_id = tid;
         }
 
+        // Mark IME keyboard compartment as OPEN so Windows 11 SearchHost / UWP / AppContainer hosts
+        // route keystrokes to CantoInput immediately on activation.
+        set_openclose_compartment(tim, tid, true);
+
         // Advise KeyEventSink
         unsafe {
             let key_mgr: ITfKeystrokeMgr = tim.cast()?;
@@ -140,6 +157,13 @@ impl CantoTextService {
                             };
                             if let Some(p) = st.popup.as_ref() {
                                 p.hide();
+                            }
+                            if let Some(tim) = st.thread_mgr.as_ref() {
+                                set_openclose_compartment(
+                                    tim,
+                                    st.client_id,
+                                    new_mode == InputMode::Cantonese,
+                                );
                             }
                             shared_for_cb.set_mode(new_mode);
                         }
@@ -345,6 +369,13 @@ impl ITfKeyEventSink_Impl for CantoTextService_Impl {
                         if let Some(p) = st.popup.as_ref() {
                             p.hide();
                         }
+                        if let Some(tim) = st.thread_mgr.as_ref() {
+                            set_openclose_compartment(
+                                tim,
+                                st.client_id,
+                                new_mode == InputMode::Cantonese,
+                            );
+                        }
                         if let Some(ref lb) = st.langbar_shared {
                             lb.set_mode(new_mode);
                         }
@@ -397,7 +428,10 @@ impl ITfKeyEventSink_Impl for CantoTextService_Impl {
             } else {
                 match vk {
                     0x41..=0x5A => {
-                        let ch = (b'a' + (vk - 0x41) as u8) as char;
+                        let shift_down =
+                            unsafe { (GetKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000) != 0 };
+                        let base = if shift_down { b'A' } else { b'a' };
+                        let ch = (base + (vk - 0x41) as u8) as char;
                         eng.push_char(ch);
                         Some(EditAction::UpdateComposition)
                     }
@@ -414,7 +448,15 @@ impl ITfKeyEventSink_Impl for CantoTextService_Impl {
                         }
                     }
                     x if x == VK_SPACE.0 as u32 => {
-                        if let Some(text) = eng.commit_selected() {
+                        let is_eng = eng
+                            .current_page_candidates()
+                            .get(eng.selected_in_page())
+                            .map(|c| c.jyutping == "ENG")
+                            .unwrap_or(false);
+                        if let Some(mut text) = eng.commit_selected() {
+                            if is_eng {
+                                text.push(' ');
+                            }
                             Some(EditAction::CommitText(text, eng.is_composing()))
                         } else {
                             let raw = eng.commit_raw();

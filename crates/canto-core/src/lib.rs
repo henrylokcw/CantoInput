@@ -95,4 +95,25 @@ mod tests {
         assert_eq!(engine.map_punctuation('.'), Some("。"));
         assert_eq!(engine.map_punctuation('['), Some("「"));
     }
+
+    #[test]
+    fn test_smart_english_detection() {
+        let mut engine = load_test_engine();
+        for word in ["hello", "windows", "apple", "github", "email", "rust", "chrome"] {
+            engine.clear();
+            for ch in word.chars() {
+                engine.push_char(ch);
+            }
+            let cands = engine.current_page_candidates();
+            assert!(!cands.is_empty(), "expected candidates for {word}");
+            assert_eq!(cands[0].text, word, "expected {word} to rank #1 as English");
+            assert_eq!(cands[0].jyutping, "ENG");
+        }
+        // Ensure valid Cantonese words with cross-syllable clusters still rank Cantonese #1
+        engine.clear();
+        for ch in "sapluk".chars() {
+            engine.push_char(ch);
+        }
+        assert_eq!(engine.current_page_candidates()[0].text, "十六");
+    }
 }

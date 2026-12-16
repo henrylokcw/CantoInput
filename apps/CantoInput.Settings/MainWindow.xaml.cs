@@ -81,6 +81,7 @@ public sealed partial class MainWindow : Window
         ShowJyutpingToggle.IsOn = _config.ShowJyutpingHint;
         FullWidthPunctToggle.IsOn = _config.FullWidthPunctuation;
         ShiftToggleSwitch.IsOn = _config.ShiftToggleMode;
+        SmartEnglishToggle.IsOn = _config.SmartEnglish;
         UserLearningToggle.IsOn = _config.EnableUserLearning;
 
         FuzzyNLToggle.IsOn = _config.FuzzyNL;
@@ -155,6 +156,7 @@ public sealed partial class MainWindow : Window
         _config.ShowJyutpingHint = ShowJyutpingToggle.IsOn;
         _config.FullWidthPunctuation = FullWidthPunctToggle.IsOn;
         _config.ShiftToggleMode = ShiftToggleSwitch.IsOn;
+        _config.SmartEnglish = SmartEnglishToggle.IsOn;
         _config.EnableUserLearning = UserLearningToggle.IsOn;
 
         _config.FuzzyNL = FuzzyNLToggle.IsOn;
