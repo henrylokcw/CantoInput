@@ -18,8 +18,8 @@ use windows::Win32::UI::TextServices::{
     ITfEditSession, ITfEditSession_Impl, ITfInsertAtSelection, ITfKeyEventSink,
     ITfKeyEventSink_Impl, ITfKeystrokeMgr, ITfLangBarItem, ITfLangBarItemMgr,
     ITfTextInputProcessor, ITfTextInputProcessorEx, ITfTextInputProcessorEx_Impl,
-    ITfTextInputProcessor_Impl, ITfThreadMgr, TF_ES_ASYNCDONTCARE, TF_ES_READWRITE,
-    TF_IAS_QUERYONLY, TF_INVALID_COOKIE,
+    ITfTextInputProcessor_Impl, ITfThreadMgr, INSERT_TEXT_AT_SELECTION_FLAGS, TF_ES_ASYNCDONTCARE,
+    TF_ES_READWRITE, TF_IAS_QUERYONLY, TF_INVALID_COOKIE,
 };
 
 struct InnerState {
@@ -181,7 +181,7 @@ impl CantoTextService {
 
     fn request_edit(&self, pic: &ITfContext, action: EditAction) {
         let tid = self.inner.borrow().client_id;
-        let sink: Option<ITfCompositionSink> = self.cast().ok();
+        let sink: Option<ITfCompositionSink> = unsafe { self.cast().ok() };
         let session: ITfEditSession = CantoEditSession {
             inner: Rc::clone(&self.inner),
             context: pic.clone(),
@@ -489,7 +489,7 @@ impl ITfEditSession_Impl for CantoEditSession_Impl {
                         }
                         let _ = comp.EndComposition(ec);
                     } else if let Ok(ins) = self.context.cast::<ITfInsertAtSelection>() {
-                        let _ = ins.InsertTextAtSelection(ec, 0, &wide);
+                        let _ = ins.InsertTextAtSelection(ec, INSERT_TEXT_AT_SELECTION_FLAGS(0), &wide);
                     }
                 }
 
