@@ -85,9 +85,9 @@ public static class UpdateService
         IProgress<double>? progress = null,
         CancellationToken ct = default)
     {
-        var tempDir = Path.Combine(ConfigService.ConfigDir, "Updates");
+        var tempDir = Path.Combine(Path.GetTempPath(), "CantoInputUpdate");
         Directory.CreateDirectory(tempDir);
-        var installerPath = Path.Combine(tempDir, "CantoInputSetup-update.exe");
+        var installerPath = Path.Combine(tempDir, "CantoInputSetup-x64.exe");
 
         using (var resp = await Http.GetAsync(installerUrl, HttpCompletionOption.ResponseHeadersRead, ct))
         {
@@ -110,17 +110,29 @@ public static class UpdateService
             }
         }
 
+        var fi = new FileInfo(installerPath);
+        if (!fi.Exists || fi.Length < 100_000)
+        {
+            throw new InvalidOperationException("Downloaded installer appears incomplete or corrupted.");
+        }
+
         progress?.Report(100.0);
 
-        // Launch Inno Setup installer in silent upgrade mode to update the entire app cleanly
+        // Launch Inno Setup with /SILENT so the user sees native update progress,
+        // and /UPDATE=1 so the installer restarts explorer.exe and relaunches Settings after updating.
         var psi = new ProcessStartInfo
         {
             FileName = installerPath,
-            Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
+            Arguments = "/SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /UPDATE=1",
             UseShellExecute = true,
             Verb = "runas"
         };
-        Process.Start(psi);
+        var proc = Process.Start(psi)
+            ?? throw new InvalidOperationException("Failed to start the CantoInput installer.");
+
+        // Give Windows UAC / child process a moment to detach cleanly before closing Settings
+        await Task.Delay(500, ct);
+        _ = proc;
     }
 
     private static int CompareVersions(string a, string b)

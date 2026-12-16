@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.1.3"
+  #define AppVersion "0.1.4"
 #endif
 
 [Setup]
@@ -53,7 +53,9 @@ Name: "{autoprograms}\CantoInput\Uninstall CantoInput"; Filename: "{uninstallexe
 Filename: "{sys}\icacls.exe"; Parameters: """{app}"" /grant ""*S-1-15-2-1:(OI)(CI)(RX)"" /grant ""*S-1-15-2-2:(OI)(CI)(RX)"" /T /Q"; Flags: runhidden; StatusMsg: "Configuring Windows 11 AppContainer permissions..."
 ; Register COM TSF IME + persist in Windows 11 taskbar language switcher across restarts
 Filename: "{sys}\regsvr32.exe"; Parameters: "/s ""{app}\CantoInput.dll"""; StatusMsg: "Registering CantoInput (廣) with Windows 11..."
-Filename: "{app}\Settings\CantoInput.Settings.exe"; Description: "Launch CantoInput Settings"; Flags: nowait postinstall skipifsilent
+; Relaunch Settings interactively on normal install, or automatically after an in-app /UPDATE=1 upgrade
+Filename: "{app}\Settings\CantoInput.Settings.exe"; Description: "Launch CantoInput Settings"; Flags: nowait postinstall runasoriginaluser skipifsilent
+Filename: "{app}\Settings\CantoInput.Settings.exe"; Flags: nowait postinstall runasoriginaluser; Check: IsUpdateMode
 
 [UninstallRun]
 ; Unregister TSF profile, categories, persistent language tray entry, and COM CLSID
@@ -63,3 +65,37 @@ Filename: "{sys}\regsvr32.exe"; Parameters: "/u /s ""{app}\CantoInput.dll"""; Ru
 ; Zero leftovers: delete user config, learned word history, update cache, and install folder
 Type: filesandordirs; Name: "{localappdata}\CantoInput"
 Type: filesandordirs; Name: "{app}"
+
+[Code]
+var
+  StoppedExplorer: Boolean;
+
+function IsUpdateMode: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') <> '0';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+begin
+  if CurStep = ssInstall then
+  begin
+    // Stop explorer.exe during upgrades so CantoInput.dll is unlocked and replaced immediately
+    if FileExists(ExpandConstant('{app}\CantoInput.dll')) or IsUpdateMode then
+    begin
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM explorer.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      StoppedExplorer := True;
+    end;
+  end
+  else if CurStep = ssPostInstall then
+  begin
+    // Restart explorer.exe as the normal desktop user so the updated DLL & taskbar 廣 icon take effect immediately
+    if StoppedExplorer or IsUpdateMode then
+    begin
+      if not StoppedExplorer then
+        Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM explorer.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      ShellExecAsOriginalUser('', ExpandConstant('{win}\explorer.exe'), '', '', SW_SHOWNORMAL, ewNoWait, ResultCode);
+    end;
+  end;
+end;
