@@ -39,6 +39,9 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
       - name: Run Rust unit tests
         run: cargo test --workspace
 
@@ -49,16 +52,18 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ steps.version.outputs.version }}"
-          dotnet publish apps/CantoInput.Settings/CantoInput.Settings.csproj `
-            -c Release `
-            -r win-x64 `
-            -p:Platform=x64 `
-            -p:SelfContained=true `
-            -p:WindowsAppSDKSelfContained=true `
-            -p:Version=$ver `
-            -p:AssemblyVersion=$ver.0 `
-            -p:FileVersion=$ver.0 `
-            -o apps/CantoInput.Settings/publish
+          dotnet restore apps/CantoInput.Settings/CantoInput.Settings.csproj -r win-x64
+          msbuild apps/CantoInput.Settings/CantoInput.Settings.csproj `
+            /t:Publish `
+            /p:Configuration=Release `
+            /p:Platform=x64 `
+            /p:RuntimeIdentifier=win-x64 `
+            /p:SelfContained=true `
+            /p:WindowsAppSDKSelfContained=true `
+            /p:Version=$ver `
+            /p:AssemblyVersion=$ver.0 `
+            /p:FileVersion=$ver.0 `
+            /p:PublishDir=publish\
 
       - name: Build Windows Installer (Inno Setup)
         shell: pwsh
