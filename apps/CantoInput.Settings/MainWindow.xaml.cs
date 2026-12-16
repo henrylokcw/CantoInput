@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using WinRT.Interop;
 
 namespace CantoInput.Settings;
@@ -20,18 +21,44 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
 
         // Apply authentic Windows 11 Mica backdrop & extended titlebar
-        SystemBackdrop = new MicaBackdrop();
+        try
+        {
+            SystemBackdrop = new MicaBackdrop();
+        }
+        catch { }
+
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
         ConfigureWindowSizeAndIcon();
+        LoadBrandImages();
 
         _config = ConfigService.Load();
         PopulateControls();
         ApplyTheme(_config.Theme);
 
+        if (NavView.MenuItems.Count > 0)
+        {
+            NavView.SelectedItem = NavView.MenuItems[0];
+        }
+
         VersionText.Text = $"Version {UpdateService.GetCurrentVersionString()} • Rust TSF + WinUI 3";
         _loading = false;
+    }
+
+    private void LoadBrandImages()
+    {
+        try
+        {
+            var pngPath = Path.Combine(AppContext.BaseDirectory, "Assets", "CantoInput.png");
+            if (File.Exists(pngPath))
+            {
+                var uri = new Uri(pngPath);
+                TitleBarIcon.Source = new BitmapImage(uri);
+                AboutLogoImage.Source = new BitmapImage(uri);
+            }
+        }
+        catch { }
     }
 
     private void ConfigureWindowSizeAndIcon()
@@ -95,6 +122,8 @@ public sealed partial class MainWindow : Window
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        if (GeneralPage is null || FuzzyPage is null || AppearancePage is null || UpdatesPage is null)
+            return;
         if (args.SelectedItemContainer?.Tag is not string tag)
             return;
 

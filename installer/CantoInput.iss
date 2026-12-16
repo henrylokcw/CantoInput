@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.1.1"
 #endif
 
 [Setup]
@@ -44,8 +44,8 @@ Source: "..\assets\EngMode.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\apps\CantoInput.Settings\publish\*"; DestDir: "{app}\Settings"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\CantoInput Settings"; Filename: "{app}\Settings\CantoInput.Settings.exe"; IconFilename: "{app}\CantoInput.ico"; Comment: "Configure CantoInput Cantonese Input & Check for Updates"
-Name: "{autoprograms}\CantoInput\CantoInput Settings"; Filename: "{app}\Settings\CantoInput.Settings.exe"; IconFilename: "{app}\CantoInput.ico"
+Name: "{autoprograms}\CantoInput Settings"; Filename: "{app}\Settings\CantoInput.Settings.exe"; WorkingDir: "{app}\Settings"; IconFilename: "{app}\CantoInput.ico"; Comment: "Configure CantoInput Cantonese Input & Check for Updates"
+Name: "{autoprograms}\CantoInput\CantoInput Settings"; Filename: "{app}\Settings\CantoInput.Settings.exe"; WorkingDir: "{app}\Settings"; IconFilename: "{app}\CantoInput.ico"
 Name: "{autoprograms}\CantoInput\Uninstall CantoInput"; Filename: "{uninstallexe}"; IconFilename: "{app}\CantoInput.ico"
 
 [Run]

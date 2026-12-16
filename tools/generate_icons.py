@@ -79,28 +79,24 @@ def render_tile_icon(char: str, size: int) -> Image.Image:
 
 
 def render_tray_glyph(char: str, size: int) -> Image.Image:
-    """Clean transparent glyph matching Windows 11 taskbar 'NLD' / '中' style."""
-    scale = 4
+    """Razor-sharp transparent glyph matching Windows 11 taskbar 'NLD' / '中' style."""
+    # Render directly at 2x and downsample cleanly without muddy outlines
+    scale = 2
     s = size * scale
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
 
-    font = find_font(int(s * 0.80))
+    font = find_font(int(s * 0.86))
+    try:
+        font.set_variation_by_axes([700])  # Bold for crisp small-size legibility
+    except Exception:
+        pass
     bbox = draw.textbbox((0, 0), char, font=font)
     tw = bbox[2] - bbox[0]
     th = bbox[3] - bbox[1]
-    tx = (s - tw) / 2 - bbox[0]
-    ty = (s - th) / 2 - bbox[1]
-    # Crisp white glyph with subtle dark outline so it stays legible on both Dark & Light taskbars
-    stroke_w = max(2, int(s * 0.025))
-    draw.text(
-        (tx, ty),
-        char,
-        font=font,
-        fill=(255, 255, 255, 255),
-        stroke_width=stroke_w,
-        stroke_fill=(24, 24, 24, 140),
-    )
+    tx = round((s - tw) / 2 - bbox[0])
+    ty = round((s - th) / 2 - bbox[1])
+    draw.text((tx, ty), char, font=font, fill=(255, 255, 255, 255))
     return img.resize((size, size), Image.Resampling.LANCZOS)
 
 
@@ -123,7 +119,7 @@ def main():
     save_ico(tile_imgs, out_dir / "CantoInput.ico")
     tile_imgs[-1].save(out_dir / "CantoInput.png", format="PNG")
 
-    tray_sizes = [16, 20, 24, 32, 48]
+    tray_sizes = [16, 20, 24, 28, 32, 40, 48, 64]
     canto_tray = [render_tray_glyph("廣", sz) for sz in tray_sizes]
     save_ico(canto_tray, out_dir / "CantoMode.ico")
 

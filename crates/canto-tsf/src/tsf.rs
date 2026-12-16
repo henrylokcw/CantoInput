@@ -1,7 +1,7 @@
 #![cfg(windows)]
 
 use crate::candidate_ui::{CandidateViewState, CandidateWindow};
-use crate::langbar::CantoLangBarButton;
+use crate::langbar::{CantoLangBarButton, LangBarShared};
 use crate::register::get_dll_path;
 use canto_core::{CantoDict, CantoEngine, InputMode};
 use std::cell::RefCell;
@@ -10,8 +10,9 @@ use std::rc::Rc;
 use windows::core::{implement, Interface, Result};
 use windows::Win32::Foundation::{BOOL, HMODULE, LPARAM, RECT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, ToUnicode, VK_BACK, VK_CONTROL, VK_DOWN, VK_ESCAPE, VK_LEFT, VK_MENU, VK_NEXT,
-    VK_OEM_MINUS, VK_OEM_PLUS, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_UP,
+    GetKeyState, ToUnicode, VK_BACK, VK_CONTROL, VK_DOWN, VK_ESCAPE, VK_LEFT, VK_LSHIFT, VK_MENU,
+    VK_NEXT, VK_OEM_MINUS, VK_OEM_PLUS, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_RSHIFT, VK_SHIFT,
+    VK_SPACE, VK_UP,
 };
 use windows::Win32::UI::TextServices::{
     ITfComposition, ITfCompositionSink, ITfCompositionSink_Impl, ITfContext, ITfContextComposition,
@@ -29,7 +30,7 @@ struct InnerState {
     composition: Option<ITfComposition>,
     engine: Option<CantoEngine>,
     popup: Option<CandidateWindow>,
-    langbar_btn: Option<CantoLangBarButton>,
+    langbar_shared: Option<Rc<LangBarShared>>,
     langbar_item: Option<ITfLangBarItem>,
     shift_alone: bool,
 }
@@ -43,7 +44,7 @@ impl InnerState {
             composition: None,
             engine: None,
             popup: None,
-            langbar_btn: None,
+            langbar_shared: None,
             langbar_item: None,
             shift_alone: false,
         }
@@ -124,8 +125,11 @@ impl CantoTextService {
             if let Ok(lb_mgr) = tim.cast::<ITfLangBarItemMgr>() {
                 let inner_weak = Rc::downgrade(&self.inner);
                 let hmodule = self.inner.borrow().hmodule;
+                let shared = LangBarShared::new();
+                let shared_for_cb = Rc::clone(&shared);
                 let btn = CantoLangBarButton::new(
                     hmodule,
+                    Rc::clone(&shared),
                     Box::new(move || {
                         if let Some(rc) = inner_weak.upgrade() {
                             let mut st = rc.borrow_mut();
@@ -137,16 +141,15 @@ impl CantoTextService {
                             if let Some(p) = st.popup.as_ref() {
                                 p.hide();
                             }
-                            if let Some(ref b) = st.langbar_btn {
-                                b.set_mode(new_mode);
-                            }
+                            shared_for_cb.set_mode(new_mode);
                         }
                     }),
                 );
-                // Keep COM interface alive while active
                 let item: ITfLangBarItem = btn.into();
                 let _ = lb_mgr.AddItem(&item);
-                self.inner.borrow_mut().langbar_item = Some(item);
+                let mut st = self.inner.borrow_mut();
+                st.langbar_shared = Some(shared);
+                st.langbar_item = Some(item);
             }
         }
 
@@ -161,6 +164,7 @@ impl CantoTextService {
             }
             st.popup = None;
             st.composition = None;
+            st.langbar_shared = None;
             (st.thread_mgr.take(), st.client_id, st.langbar_item.take())
         };
 
@@ -229,6 +233,10 @@ impl ITfCompositionSink_Impl for CantoTextService_Impl {
     }
 }
 
+fn is_shift_vk(vk: u32) -> bool {
+    vk == VK_SHIFT.0 as u32 || vk == VK_LSHIFT.0 as u32 || vk == VK_RSHIFT.0 as u32
+}
+
 fn is_ctrl_or_alt_down() -> bool {
     unsafe {
         (GetKeyState(VK_CONTROL.0 as i32) as u16 & 0x8000) != 0
@@ -264,8 +272,12 @@ impl ITfKeyEventSink_Impl for CantoTextService_Impl {
     fn OnTestKeyDown(&self, _pic: Option<&ITfContext>, wparam: WPARAM, lparam: LPARAM) -> Result<BOOL> {
         let vk = wparam.0 as u32;
 
-        if vk == VK_SHIFT.0 as u32 {
-            self.inner.borrow_mut().shift_alone = true;
+        if is_shift_vk(vk) {
+            // Only mark shift_alone on initial press (bit 30 of lparam == 0)
+            let is_repeat = (lparam.0 & (1 << 30)) != 0;
+            if !is_repeat {
+                self.inner.borrow_mut().shift_alone = true;
+            }
             return Ok(BOOL(0));
         }
         self.inner.borrow_mut().shift_alone = false;
@@ -312,22 +324,41 @@ impl ITfKeyEventSink_Impl for CantoTextService_Impl {
         Ok(BOOL(if eaten { 1 } else { 0 }))
     }
 
-    fn OnTestKeyUp(&self, _pic: Option<&ITfContext>, wparam: WPARAM, _lparam: LPARAM) -> Result<BOOL> {
+    fn OnTestKeyUp(&self, pic: Option<&ITfContext>, wparam: WPARAM, _lparam: LPARAM) -> Result<BOOL> {
         let vk = wparam.0 as u32;
-        if vk == VK_SHIFT.0 as u32 {
-            let mut st = self.inner.borrow_mut();
-            if st.shift_alone {
-                st.shift_alone = false;
-                if let Some(eng) = st.ensure_engine() {
-                    if eng.config().shift_toggle_mode {
-                        let new_mode = eng.toggle_mode();
+        if is_shift_vk(vk) {
+            let need_cancel = {
+                let mut st = self.inner.borrow_mut();
+                if st.shift_alone {
+                    st.shift_alone = false;
+                    let had_comp = st.composition.is_some();
+                    let toggled = if let Some(eng) = st.ensure_engine() {
+                        if eng.config().shift_toggle_mode {
+                            Some(eng.toggle_mode())
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    };
+                    if let Some(new_mode) = toggled {
                         if let Some(p) = st.popup.as_ref() {
                             p.hide();
                         }
-                        if let Some(ref b) = st.langbar_btn {
-                            b.set_mode(new_mode);
+                        if let Some(ref lb) = st.langbar_shared {
+                            lb.set_mode(new_mode);
                         }
+                        had_comp
+                    } else {
+                        false
                     }
+                } else {
+                    false
+                }
+            };
+            if need_cancel {
+                if let Some(pic) = pic {
+                    self.request_edit(pic, EditAction::CancelComposition);
                 }
             }
         }
