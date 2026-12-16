@@ -65,6 +65,25 @@ jobs:
             /p:FileVersion=$ver.0 `
             /p:PublishDir=publish\
 
+          # Ensure WinUI 3 XBF & PRI files from the build output are present in publish\
+          $binDir = "apps/CantoInput.Settings/bin/x64/Release/net8.0-windows10.0.22621.0/win-x64"
+          $pubDir = "apps/CantoInput.Settings/publish"
+          foreach ($pattern in @("*.xbf", "*.pri")) {
+            Get-ChildItem -Path $binDir -Filter $pattern -ErrorAction SilentlyContinue | ForEach-Object {
+              Copy-Item $_.FullName -Destination $pubDir -Force
+            }
+          }
+
+          # Verify all critical WinUI 3 files exist before building the installer
+          foreach ($req in @("CantoInput.Settings.exe", "resources.pri", "App.xbf", "MainWindow.xbf", "Assets\CantoInput.png")) {
+            $p = Join-Path $pubDir $req
+            if (!(Test-Path $p)) {
+              Write-Error "MISSING required WinUI 3 file in publish dir: $p"
+              exit 1
+            }
+            Write-Host "Verified: $p"
+          }
+
       - name: Build Windows Installer (Inno Setup)
         shell: pwsh
         run: |
